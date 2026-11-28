@@ -8,20 +8,43 @@
 
 @skip { whitespace | LineComment | Discard }
 
-expression { Boolean | Nil | Deref | Quote | SyntaxQuote | Unquote | UnquoteSplice | Symbol | Number | Keyword | List | Vector | Map | String | Character | Set | NamespacedMap | RegExp | Var | ReaderConditional | SymbolicValue | AnonymousFunction | Meta<expression> | TaggedLiteral<expression> | ConstructorCall }
+expression { Symbol | Vector<expression*> | Map<expression*> | Meta<expression> | form }
+
+// Everything an expression can be apart from a symbol, a vector, a map or metadata.
+// Binding forms reuse it, because they treat those four differently.
+form { Boolean | Nil | Deref | Quote | SyntaxQuote | Unquote | UnquoteSplice | Number | Keyword | List<listContents> | String | Character | Set | NamespacedMap | RegExp | Var | ReaderConditional | SymbolicValue | AnonymousFunction | TaggedLiteral<expression> | ConstructorCall }
 Discard { "#_" expression }
 @precedence { docString @left, operator @left, meta @right}
 
 listContents {
-   defList { defLikeWithMeta varNameWithMeta (DocString expression+ | expression+)? } |
+   defList { defLikeWithMeta<defKw> varNameWithMeta (DocString expression+ | expression+)? } |
+   defnList { defLikeWithMeta<defnKw> varNameWithMeta DocString? Map<expression*>? fnTail? } |
+   defTypeList { defLikeWithMeta<defTypeKw> varNameWithMeta (Vector<bindingForm*> expression*)? } |
+   defMethodList { defLikeWithMeta<defMethodKw> Symbol (expression fnTail?)? } |
    nsList { nsWithMeta varNameWithMeta (DocString expression* | expression*) } |
+   letList { LetLike (Vector<bindingPair* bindingForm?> expression*)? } |
+   letfnList { LetFn (Vector<List<letfnSpec>*> expression*)? } |
+   fnList { FnLike LocalName? fnTail? } |
+   catchList { Catch Symbol LocalName expression* } |
    anyList { operatorWithMeta? expression* }
  }
 
+// The parameters and body of a function, with one arity or several.
+fnTail { Vector<bindingForm*> expression* | List<arity>+ }
+arity { Vector<bindingForm*> expression* }
+letfnSpec { LocalName fnTail? }
+
+// A name being bound (in a let, a loop, a fn's parameters or a destructuring form),
+// or any other form that can appear in a binding vector, such as :as or :keys.
+bindingForm { LocalName | Vector<bindingForm*> | Map<bindingForm*> | Meta<bindingForm> | form }
+bindingPair { bindingForm expression | ForLet Vector<bindingPair* bindingForm?> }
+
+LocalName { Symbol }
+
 DocString { !docString String }
-List[coll] { "(" listContents ")" }
-Vector[coll] { "[" expression* "]" }
-Map[coll] { "{" expression* "}" }
+List[coll]<content> { "(" content ")" }
+Vector[coll]<content> { "[" content "]" }
+Map[coll]<content> { "{" content "}" }
 VarName { Symbol }
 
 @skip {} {
@@ -29,15 +52,15 @@ VarName { Symbol }
   ConstructorPrefix[prefixEdge] { "#" qualifiedJavaIdent }
 
   SymbolicValue { "##" ident }
-  Set[prefixColl] { "#" Map }
-  AnonymousFunction[prefixColl] { "#" List }
+  Set[prefixColl] { "#" Map<expression*> }
+  AnonymousFunction[prefixColl] { "#" List<listContents> }
 
   KeywordPrefix[prefixEdge] { "#" keyword }
-  NamespacedMap[prefixColl] { KeywordPrefix Map }
+  NamespacedMap[prefixColl] { KeywordPrefix Map<expression*> }
 
   RegExp[prefixColl] { "#" String }
   Var[prefixColl] { "#'" Symbol }
-  ReaderConditional[prefixColl] { "#?" (List | Deref) }
+  ReaderConditional[prefixColl] { "#?" (List<listContents> | Deref) }
   ReaderMetadata[prefixColl] { "#^" expression }
   Metadata[prefixColl] { "^" expression }
   String { '"' StringContent? '"' }
@@ -47,7 +70,7 @@ Meta[prefixContainer]<t> { (Metadata | ReaderMetadata) !meta t }
 TaggedLiteral[prefixContainer]<t> { ReaderTag t }
 
 // https://clojure.org/reference/reader#_deftype_defrecord_and_constructor_calls_version_1_3_and_later
-ConstructorCall[prefixContainer] { ConstructorPrefix (Map | Vector) }
+ConstructorCall[prefixContainer] { ConstructorPrefix (Map<expression*> | Vector<expression*>) }
 
 Deref[prefixColl] { "@" expression }
 Quote[prefixColl] { "'" expression }
@@ -55,11 +78,11 @@ SyntaxQuote[prefixColl] { "`" expression }
 Unquote[prefixColl] { "~" expression }
 UnquoteSplice[prefixColl] { "~@" expression }
 operatorWithMeta { Operator | Meta<operatorWithMeta> }
-defLikeWithMeta { DefLike | Meta<defLikeWithMeta> }
+defLikeWithMeta<kw> { DefLike<kw> | Meta<defLikeWithMeta<kw>> }
 nsWithMeta { NS | Meta<nsWithMeta> }
 varNameWithMeta { VarName | Meta<varNameWithMeta> }
 
-Operator { !operator Symbol }
+Operator { !operator (Symbol | SpecialForm) }
 
 @tokens {
 
@@ -136,7 +159,26 @@ Operator { !operator Symbol }
 
 Boolean { @specialize<Symbol, "true" | "false"> }
 Nil { @specialize<Symbol, "nil"> }
-DefLike[@dynamicPrecedence=1] { @extend<Symbol, "def" | "defn" | "defn-" | "defmacro" | "definline" | "defonce" | "deftest" | "defcard"> }
+DefLike[@dynamicPrecedence=1]<kw> { kw }
+defKw { @extend<Symbol, "def" | "defonce" | "deftest" | "defcard" | "defmulti" | "defprotocol" | "defstruct" | "definterface"> }
+defnKw { @extend<Symbol, "defn" | "defn-" | "defmacro" | "definline"> }
+defTypeKw { @extend<Symbol, "defrecord" | "deftype"> }
+defMethodKw { @extend<Symbol, "defmethod"> }
 NS[@dynamicPrecedence=2] { @extend<Symbol, "ns"> }
+
+// Forms that bind local names. Each one also parses as a plain call, so that
+// code that is still being typed falls back to an ordinary list.
+LetLike[@dynamicPrecedence=1] { @extend<Symbol, "let" | "loop" | "when-let" | "if-let" | "when-some" | "if-some" | "when-first" | "with-open" | "with-local-vars" | "dotimes" | "doseq" | "for"> }
+LetFn[@dynamicPrecedence=1] { @extend<Symbol, "letfn"> }
+FnLike[@dynamicPrecedence=1] { @extend<Symbol, "fn" | "fn*" | "bound-fn"> }
+Catch[@dynamicPrecedence=1] { @extend<Symbol, "catch"> }
+ForLet[@dynamicPrecedence=1] { @extend<Keyword, ":let"> }
+
+// Special forms and the core macros, highlighted as keywords when they start a list.
+SpecialForm[@dynamicPrecedence=1] { @extend<Symbol,
+  "if" | "do" | "quote" | "var" | "recur" | "throw" | "try" | "finally" | "monitor-enter" | "monitor-exit" | "new" | "set!" | "." | ".." |
+  "when" | "when-not" | "if-not" | "cond" | "condp" | "case" | "and" | "or" | "->" | "->>" | "as->" | "cond->" | "cond->>" | "some->" | "some->>" | "doto" |
+  "binding" | "with-redefs" | "lazy-seq" | "delay" | "future" | "while" | "comment" | "declare" | "assert" | "time" | "locking" | "dosync" | "with-out-str" | "with-in-str" |
+  "reify" | "proxy" | "extend-type" | "extend-protocol" | "import"> }
 
 @detectDelim

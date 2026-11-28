@@ -248,11 +248,11 @@ sym#
 ==> Program(List("(",DefLike,VarName(Symbol),")"))
 
 # Def + String
-(defn foo "string")
+(def foo "string")
 ==> Program(List(DefLike,VarName(Symbol),String(StringContent)))
 
 # Def + DocString
-(defn foo "string" :bar)
+(def foo "string" :bar)
 ==> Program(List(DefLike,VarName(Symbol),DocString(String(StringContent)),Keyword))
 
 # Meta Multiple Def
@@ -265,7 +265,7 @@ sym#
 
 # Def Defn
 (def defn (fn []))
-==> Program(List(DefLike,VarName(Symbol),List(Operator(Symbol),Vector)))
+==> Program(List(DefLike,VarName(Symbol),List(FnLike,Vector)))
 
 # Defonce
 (defonce default "doc" default)

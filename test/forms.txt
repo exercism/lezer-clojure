@@ -1,0 +1,88 @@
+# Defn with parameters
+(defn add [a b] (+ a b))
+==> Program(List("(",DefLike,VarName(Symbol),Vector("[",LocalName(Symbol),LocalName(Symbol),"]"),List("(",Operator(Symbol),Symbol,Symbol,")"),")"))
+
+# Defn with docstring and attribute map
+(defn- f "doc" {:added "1"} [^long n] (recur (dec n)))
+==> Program(List("(",DefLike,VarName(Symbol),DocString(String("\"",StringContent,"\"")),Map("{",Keyword,String("\"",StringContent,"\""),"}"),Vector("[",Meta(Metadata("^",Symbol),LocalName(Symbol)),"]"),List("(",Operator(SpecialForm),List("(",Operator(Symbol),Symbol,")"),")"),")"))
+
+# Defn with several arities
+(defn greet ([] (greet "you")) ([name] (str "Hi " name)))
+==> Program(List("(",DefLike,VarName(Symbol),List("(",Vector("[","]"),List("(",Operator(Symbol),String("\"",StringContent,"\""),")"),")"),List("(",Vector("[",LocalName(Symbol),"]"),List("(",Operator(Symbol),String("\"",StringContent,"\""),Symbol,")"),")"),")"))
+
+# Defn with destructured parameters
+(defn f [{:keys [a b] :as m} [x & more]] a)
+==> Program(List("(",DefLike,VarName(Symbol),Vector("[",Map("{",Keyword,Vector("[",LocalName(Symbol),LocalName(Symbol),"]"),Keyword,LocalName(Symbol),"}"),Vector("[",LocalName(Symbol),LocalName(Symbol),LocalName(Symbol),"]"),"]"),Symbol,")"))
+
+# Defmacro
+(defmacro unless [test & body] `(if ~test nil (do ~@body)))
+==> Program(List("(",DefLike,VarName(Symbol),Vector("[",LocalName(Symbol),LocalName(Symbol),LocalName(Symbol),"]"),SyntaxQuote("`",List("(",Operator(SpecialForm),Unquote("~",Symbol),Nil,List("(",Operator(SpecialForm),UnquoteSplice("~@",Symbol),")"),")")),")"))
+
+# Defrecord
+(defrecord Point [x y])
+==> Program(List("(",DefLike,VarName(Symbol),Vector("[",LocalName(Symbol),LocalName(Symbol),"]"),")"))
+
+# Defmethod
+(defmethod area :circle [{:keys [r]}] (* r r))
+==> Program(List("(",DefLike,Symbol,Keyword,Vector("[",Map("{",Keyword,Vector("[",LocalName(Symbol),"]"),"}"),"]"),List("(",Operator(Symbol),Symbol,Symbol,")"),")"))
+
+# Defmulti
+(defmulti area :shape)
+==> Program(List("(",DefLike,VarName(Symbol),Keyword,")"))
+
+# Let
+(let [x 1 [y z] (f x)] (+ x y z))
+==> Program(List("(",LetLike,Vector("[",LocalName(Symbol),Number,Vector("[",LocalName(Symbol),LocalName(Symbol),"]"),List("(",Operator(Symbol),Symbol,")"),"]"),List("(",Operator(Symbol),Symbol,Symbol,Symbol,")"),")"))
+
+# Let with an odd binding vector
+(let [x] x)
+==> Program(List("(",LetLike,Vector("[",LocalName(Symbol),"]"),Symbol,")"))
+
+# Loop and recur
+(loop [i 0 acc []] (if (< i 3) (recur (inc i) (conj acc i)) acc))
+==> Program(List("(",LetLike,Vector("[",LocalName(Symbol),Number,LocalName(Symbol),Vector("[","]"),"]"),List("(",Operator(SpecialForm),List("(",Operator(Symbol),Symbol,Number,")"),List("(",Operator(SpecialForm),List("(",Operator(Symbol),Symbol,")"),List("(",Operator(Symbol),Symbol,Symbol,")"),")"),Symbol,")"),")"))
+
+# For with modifiers
+(for [i xs :let [j (inc i)] :when (odd? j)] j)
+==> Program(List("(",LetLike,Vector("[",LocalName(Symbol),Symbol,ForLet,Vector("[",LocalName(Symbol),List("(",Operator(Symbol),Symbol,")"),"]"),Keyword,List("(",Operator(Symbol),Symbol,")"),"]"),Symbol,")"))
+
+# Doseq
+(doseq [[k v] m] (println k v))
+==> Program(List("(",LetLike,Vector("[",Vector("[",LocalName(Symbol),LocalName(Symbol),"]"),Symbol,"]"),List("(",Operator(Symbol),Symbol,Symbol,")"),")"))
+
+# If-let
+(if-let [x (first xs)] x :none)
+==> Program(List("(",LetLike,Vector("[",LocalName(Symbol),List("(",Operator(Symbol),Symbol,")"),"]"),Symbol,Keyword,")"))
+
+# Fn with a name
+(fn fact [n] (if (zero? n) 1 (* n (fact (dec n)))))
+==> Program(List("(",FnLike,LocalName(Symbol),Vector("[",LocalName(Symbol),"]"),List("(",Operator(SpecialForm),List("(",Operator(Symbol),Symbol,")"),Number,List("(",Operator(Symbol),Symbol,List("(",Operator(Symbol),List("(",Operator(Symbol),Symbol,")"),")"),")"),")"),")"))
+
+# Fn with several arities
+(fn ([] 0) ([x] x))
+==> Program(List("(",FnLike,List("(",Vector("[","]"),Number,")"),List("(",Vector("[",LocalName(Symbol),"]"),Symbol,")"),")"))
+
+# Anonymous function shorthand
+#(+ % 1)
+==> Program(AnonymousFunction("#",List("(",Operator(Symbol),Symbol,Number,")")))
+
+# Letfn
+(letfn [(twice [x] (* 2 x))] (twice 3))
+==> Program(List("(",LetFn,Vector("[",List("(",LocalName(Symbol),Vector("[",LocalName(Symbol),"]"),List("(",Operator(Symbol),Number,Symbol,")"),")"),"]"),List("(",Operator(Symbol),Number,")"),")"))
+
+# Try and catch
+(try (/ 1 0) (catch ArithmeticException e (.getMessage e)) (finally (println "done")))
+==> Program(List("(",Operator(SpecialForm),List("(",Operator(Symbol),Number,Number,")"),List("(",Catch,Symbol,LocalName(Symbol),List("(",Operator(Symbol),Symbol,")"),")"),List("(",Operator(SpecialForm),List("(",Operator(Symbol),String("\"",StringContent,"\""),")"),")"),")"))
+
+# Special forms and macros
+(when (and a b) (cond-> x c inc) (-> x (doto println)))
+==> Program(List("(",Operator(SpecialForm),List("(",Operator(SpecialForm),Symbol,Symbol,")"),List("(",Operator(SpecialForm),Symbol,Symbol,Symbol,")"),List("(",Operator(SpecialForm),Symbol,List("(",Operator(SpecialForm),Symbol,")"),")"),")"))
+
+# Special form in argument position
+(map when xs)
+==> Program(List("(",Operator(Symbol),Symbol,Symbol,")"))
+
+# Let used as a plain call
+(let x)
+==> Program(List("(",Operator(Symbol),Symbol,")"))
+

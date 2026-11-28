@@ -1,7 +1,7 @@
 {
-  "name": "@nextjournal/lezer-clojure",
-  "version": "1.0.0",
-  "description": "lezer-based Clojure(Script) grammar",
+  "name": "@exercism/codemirror-lang-clojure",
+  "version": "0.1.0",
+  "description": "Clojure language support for CodeMirror, with a Lezer grammar and autocompletion",
   "main": "dist/index.cjs",
   "author": "Martin Kavalar <martin@nextjournal.com>",
   "license": "ISC",
@@ -13,35 +13,50 @@
   "module": "dist/index.es.js",
   "types": "dist/index.d.ts",
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^13.3.0",
-    "@lezer/generator": "^1.0.0",
-    "mocha": "^10.0.0",
-    "rollup": "^2.75.7"
+    "@lezer/generator": "^1.7.0",
+    "@rollup/plugin-node-resolve": "^15.2.3",
+    "mocha": "^10.4.0",
+    "rollup": "^4.18.0"
   },
   "dependencies": {
-    "@lezer/lr": "^1.0.0"
+    "@codemirror/autocomplete": "^6.16.0",
+    "@codemirror/language": "^6.10.1",
+    "@codemirror/state": "^6.4.1",
+    "@lezer/common": "^1.2.1",
+    "@lezer/highlight": "^1.2.0",
+    "@lezer/lr": "^1.4.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nextjournal/lezer-clojure.git"
+    "url": "git+https://github.com/exercism/lezer-clojure.git"
   },
   "scripts": {
     "build": "lezer-generator src/clojure.grammar -o src/parser && rollup -c",
     "build-debug": "lezer-generator src/clojure.grammar --names -o src/parser && rollup -c",
     "prepare": "npm run build",
-    "test": "mocha --experimental-modules test/test-*.js",
+    "test": "mocha test/test-*.js",
     "on-change": "npm run build && npm run test",
     "watch": "git ls-files | entr npm run on-change"
   },
   "bugs": {
-    "url": "https://github.com/nextjournal/lezer-clojure/issues"
+    "url": "https://github.com/exercism/lezer-clojure/issues"
   },
-  "homepage": "https://github.com/nextjournal/lezer-clojure#readme",
+  "homepage": "https://github.com/exercism/lezer-clojure#readme",
   "directories": {
     "test": "test"
   },
   "keywords": [
     "lezer",
-    "clojure"
-  ]
+    "clojure",
+    "codemirror",
+    "editor"
+  ],
+  "contributors": [
+    "Andrea Amantini <andrea@nextjournal.com>",
+    "Exercism"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false
 }
