@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+This is Exercism's first release of the package, published as
+`@exercism/codemirror-lang-clojure`. It adds CodeMirror support with
+highlighting, indentation, folding and completion, and grammar nodes for the
+names bound by forms such as `defn`, `let` and `fn`.
+
 ## 1.0.0-rc.2 (2022-07-06)
 * Add namespace forms
 
