@@ -8,7 +8,7 @@ The `main` branch follows upstream. Exercism's work is on the `exercism` branch.
 
 ## What the fork adds
 
-The grammar has nodes for the names that a form binds, so the editor can highlight them and offer them as completions:
+The grammar has nodes for the names bound by a form, so the editor can highlight them and offer them as completions:
 
 - `defn`, `defn-`, `defmacro` and `definline` have their parameters marked, including each arity of a multi-arity function.
 - `let`, `loop`, `for`, `doseq`, `when-let`, `if-let` and the other binding macros have their bindings marked, including `:let` inside `for` and `doseq`.
@@ -16,7 +16,7 @@ The grammar has nodes for the names that a form binds, so the editor can highlig
 - Destructuring works in all of these, for example `[{:keys [a b] :as m} & more]`.
 - Special forms and the core macros (`if`, `when`, `cond`, `->` and so on) are highlighted as keywords when they start a list. Other symbols that start a list are highlighted as function calls.
 
-Every new form also parses as an ordinary list. If a form doesn't fit the shape the grammar expects (for example while it is still being typed), it becomes a plain list, and doesn't become an error.
+Every new form also parses as an ordinary list. If a form does not have the shape expected by the grammar (for example while it is still being typed), it parses as a plain list.
 
 The completion offers:
 
