@@ -28,6 +28,12 @@ The completion offers:
 
 It offers nothing inside strings, comments, keywords or numbers, or while a new name is being typed.
 
+## Install
+
+```sh
+npm install @exercism/codemirror-lang-clojure
+```
+
 ## Usage
 
 ```js
