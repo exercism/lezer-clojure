@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-clojure",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Clojure language support for CodeMirror, with a Lezer grammar and autocompletion",
   "main": "dist/index.cjs",
   "author": "Martin Kavalar <martin@nextjournal.com>",
